@@ -1,0 +1,1048 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>峻銮销售笔记批改智能体</title>
+  <style>
+    :root {
+      --ink: #1d2522;
+      --muted: #60706a;
+      --line: #d9e0dc;
+      --paper: #fbfaf6;
+      --panel: #ffffff;
+      --green: #0f7a5f;
+      --green-soft: #e6f2ee;
+      --red: #b23b35;
+      --red-soft: #fae9e7;
+      --amber: #986b16;
+      --amber-soft: #f7eed9;
+      --blue: #315e8b;
+      --blue-soft: #e7eef5;
+      --shadow: 0 18px 48px rgba(29, 37, 34, .09);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        linear-gradient(90deg, rgba(15,122,95,.06) 0 1px, transparent 1px 100%),
+        linear-gradient(0deg, rgba(49,94,139,.05) 0 1px, transparent 1px 100%),
+        var(--paper);
+      background-size: 28px 28px;
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+
+    button, textarea, input { font: inherit; }
+
+    .app {
+      width: min(1460px, calc(100vw - 32px));
+      margin: 20px auto 32px;
+    }
+
+    header {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 16px;
+      align-items: end;
+      padding: 18px 0 16px;
+      border-bottom: 2px solid var(--ink);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(24px, 3vw, 42px);
+      line-height: 1.05;
+      letter-spacing: 0;
+      font-weight: 800;
+    }
+
+    .subtitle {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .status {
+      min-width: 230px;
+      padding: 12px 14px;
+      background: var(--ink);
+      color: #fff;
+      border-radius: 6px;
+      box-shadow: var(--shadow);
+    }
+
+    .status small {
+      display: block;
+      opacity: .72;
+      margin-bottom: 6px;
+    }
+
+    .status strong {
+      font-size: 22px;
+      line-height: 1;
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: minmax(420px, 0.95fr) minmax(520px, 1.25fr);
+      gap: 16px;
+      margin-top: 16px;
+      align-items: start;
+    }
+
+    .panel {
+      background: rgba(255,255,255,.92);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+      background: #fff;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 17px;
+      line-height: 1.25;
+    }
+
+    .tools {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .btn {
+      border: 1px solid var(--ink);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--ink);
+      padding: 9px 12px;
+      cursor: pointer;
+      transition: transform .12s ease, background .12s ease, color .12s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover { transform: translateY(-1px); }
+    .btn.primary { background: var(--green); color: #fff; border-color: var(--green); }
+    .btn.dark { background: var(--ink); color: #fff; }
+
+    textarea {
+      width: 100%;
+      min-height: 560px;
+      resize: vertical;
+      display: block;
+      border: 0;
+      padding: 18px;
+      color: var(--ink);
+      background: #fffdf8;
+      outline: none;
+      line-height: 1.8;
+      font-size: 15px;
+    }
+
+    .input-meta {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-top: 1px solid var(--line);
+      background: #fff;
+    }
+
+    .metric {
+      padding: 12px 14px;
+      border-right: 1px solid var(--line);
+    }
+
+    .metric:last-child { border-right: 0; }
+    .metric span { display: block; color: var(--muted); font-size: 12px; }
+    .metric strong { display: block; margin-top: 3px; font-size: 18px; }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .score-card {
+      padding: 14px;
+      border-right: 1px solid var(--line);
+      background: #fff;
+      min-height: 86px;
+    }
+
+    .score-card:last-child { border-right: 0; }
+    .score-card span { display: block; color: var(--muted); font-size: 12px; }
+    .score-card strong { display: block; margin-top: 8px; font-size: 28px; line-height: 1; }
+
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid var(--line);
+      background: #fff;
+      overflow-x: auto;
+    }
+
+    .tab {
+      padding: 12px 14px;
+      border: 0;
+      border-right: 1px solid var(--line);
+      background: #fff;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .tab.active {
+      color: var(--ink);
+      background: var(--green-soft);
+      font-weight: 700;
+    }
+
+    .tab-content { display: none; padding: 16px; }
+    .tab-content.active { display: block; }
+
+    .issue-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .issue {
+      border: 1px solid var(--line);
+      border-left-width: 5px;
+      border-radius: 7px;
+      background: #fff;
+      padding: 14px;
+    }
+
+    .issue.must { border-left-color: var(--red); }
+    .issue.fix { border-left-color: var(--amber); }
+    .issue.good { border-left-color: var(--green); }
+
+    .issue-top {
+      display: flex;
+      gap: 10px;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 10px;
+    }
+
+    .issue-title {
+      margin: 0;
+      font-size: 16px;
+      line-height: 1.35;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      min-height: 26px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .pill.must { color: var(--red); background: var(--red-soft); border-color: #efc3be; }
+    .pill.fix { color: var(--amber); background: var(--amber-soft); border-color: #ead39c; }
+    .pill.good { color: var(--green); background: var(--green-soft); border-color: #b9d9ce; }
+    .pill.info { color: var(--blue); background: var(--blue-soft); border-color: #bfd0df; }
+
+    .issue p {
+      margin: 8px 0 0;
+      line-height: 1.65;
+      color: #2f3a36;
+    }
+
+    .quote {
+      margin-top: 10px;
+      padding: 9px 10px;
+      background: #f6f4ee;
+      border-radius: 6px;
+      color: #4b5652;
+      word-break: break-word;
+      line-height: 1.6;
+    }
+
+    .suggestion {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      background: #f8fbf9;
+      border: 1px dashed #accac0;
+      line-height: 1.7;
+    }
+
+    .empty {
+      padding: 28px;
+      text-align: center;
+      color: var(--muted);
+      border: 1px dashed var(--line);
+      background: #fff;
+      border-radius: 8px;
+    }
+
+    .summary-box {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fff;
+    }
+
+    .summary-box h3 {
+      margin: 0;
+      padding: 12px 14px;
+      background: var(--ink);
+      color: #fff;
+      font-size: 15px;
+    }
+
+    .summary-box ul {
+      margin: 0;
+      padding: 14px 18px 16px 30px;
+      line-height: 1.75;
+    }
+
+    .copy-area {
+      width: 100%;
+      min-height: 460px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fffdf8;
+      padding: 14px;
+      line-height: 1.7;
+      white-space: pre-wrap;
+      overflow: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+    }
+
+    .rule-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .rule-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      background: #fff;
+    }
+
+    .rule-card h3 {
+      margin: 0 0 8px;
+      font-size: 15px;
+    }
+
+    .rule-card p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.65;
+      font-size: 13px;
+    }
+
+    mark {
+      background: #fff1a6;
+      padding: 0 2px;
+      border-radius: 3px;
+    }
+
+    @media (max-width: 1080px) {
+      main { grid-template-columns: 1fr; }
+      textarea { min-height: 420px; }
+    }
+
+    @media (max-width: 760px) {
+      .app { width: min(100vw - 20px, 760px); margin-top: 10px; }
+      header { grid-template-columns: 1fr; }
+      .status { min-width: 0; }
+      .result-grid { grid-template-columns: repeat(2, 1fr); }
+      .input-meta { grid-template-columns: 1fr; }
+      .metric { border-right: 0; border-bottom: 1px solid var(--line); }
+      .rule-grid { grid-template-columns: 1fr; }
+      .panel-head { align-items: flex-start; flex-direction: column; }
+      .tools { justify-content: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>峻銮销售笔记批改智能体</h1>
+        <div class="subtitle">基于补充材料升级：检查平台红线、广审投流、项目事实、户型交标、销售感、结构和标题方向。</div>
+      </div>
+      <div class="status">
+        <small>当前规则库</small>
+        <strong>v2 · 2026.06.02</strong>
+      </div>
+    </header>
+
+    <main>
+      <section class="panel">
+        <div class="panel-head">
+          <h2>提交内容</h2>
+          <div class="tools">
+            <button class="btn" id="demoBtn" type="button">示例</button>
+            <button class="btn" id="clearBtn" type="button">清空</button>
+            <button class="btn primary" id="analyzeBtn" type="button">分析笔记</button>
+          </div>
+        </div>
+        <textarea id="noteInput" placeholder="粘贴销售同事提交的标题、正文、话题标签。"></textarea>
+        <div class="input-meta">
+          <div class="metric"><span>字数</span><strong id="charCount">0</strong></div>
+          <div class="metric"><span>段落</span><strong id="paraCount">0</strong></div>
+          <div class="metric"><span>疑似标题</span><strong id="titleCount">0</strong></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>批改结果</h2>
+          <div class="tools">
+            <button class="btn dark" id="copyBtn" type="button">复制批改意见</button>
+          </div>
+        </div>
+
+        <div class="result-grid">
+          <div class="score-card"><span>综合分</span><strong id="score">--</strong></div>
+          <div class="score-card"><span>必须修改</span><strong id="mustCount">0</strong></div>
+          <div class="score-card"><span>建议优化</span><strong id="fixCount">0</strong></div>
+          <div class="score-card"><span>可保留点</span><strong id="goodCount">0</strong></div>
+        </div>
+
+        <div class="tabs">
+          <button class="tab active" data-tab="issues" type="button">问题清单</button>
+          <button class="tab" data-tab="summary" type="button">修改摘要</button>
+          <button class="tab" data-tab="copy" type="button">可复制版</button>
+          <button class="tab" data-tab="rules" type="button">规则库</button>
+        </div>
+
+        <div class="tab-content active" id="issues">
+          <div class="empty">等待分析。</div>
+        </div>
+
+        <div class="tab-content" id="summary">
+          <div class="empty">等待分析。</div>
+        </div>
+
+        <div class="tab-content" id="copy">
+          <div class="copy-area" id="copyArea">等待分析。</div>
+        </div>
+
+        <div class="tab-content" id="rules">
+          <div class="rule-grid" id="ruleGrid"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const rules = [
+      {
+        id: "low-budget-title",
+        category: "标题",
+        severity: "fix",
+        label: "标题筛选客群",
+        patterns: [/低门槛|门槛低|上车/i],
+        reason: "过往批改明确提示：标题使用“低门槛”容易在投流时吸引低预算人群，线索质量可能被拉低。",
+        suggestion: "如果要表达总价友好，建议加入预算起点或客群限定，例如“预算约xxx万起，想要现楼+港式品质的首置/改善客群可以重点看”。"
+      },
+      {
+        id: "just-needed",
+        category: "客群",
+        severity: "must",
+        label: "避免刚需标签",
+        patterns: [/刚需|刚改|广州刚需|刚需自住/],
+        reason: "峻銮的项目表达不建议落到“刚需自住”，容易弱化港资品质、现楼、交通和改善价值。",
+        suggestion: "改成“首置升级”“预算有限但看重现楼品质”“跨城通勤家庭”“改善自住”等更贴近项目气质的客群。"
+      },
+      {
+        id: "tianhuan-location",
+        category: "事实口径",
+        severity: "must",
+        label: "天环位置表述",
+        patterns: [/天环.{0,6}(楼下|家门口|门口|下楼|小区旁|旁边)|楼下.{0,6}天环|家门口.{0,6}天环/],
+        reason: "过往规则明确：天环不在楼下，不能把片区商业写成楼下配套。",
+        suggestion: "改成“片区将迎来天环广州南”“项目周边商业能级提升”“由天环原班团队招商、推广及运营，规划餐饮、零售等多元业态”。"
+      },
+      {
+        id: "tianhuan-volume",
+        category: "表达策略",
+        severity: "fix",
+        label: "弱化体量数字",
+        patterns: [/86万|八十六万|86\s*万\s*(方|m|㎡)|ICC综合体/],
+        reason: "过往批改建议：不要只强调 86 万方体量，应转为介绍未来有什么业态、带来什么生活场景。",
+        suggestion: "把“体量大”改成“餐饮、零售、休闲娱乐等业态补齐，满足家庭聚会、周末消费、跨城出行后的即时消费需求”。"
+      },
+      {
+        id: "garden-planning",
+        category: "事实口径",
+        severity: "must",
+        label: "规划类生态慎用",
+        patterns: [/13万.{0,8}生态园|幸福涌|4万方.{0,8}(园林|园区|景观)|四万方.{0,8}(园林|园区|景观)/],
+        reason: "13 万平方米生态园仍在规划中；幸福涌公园属于政府规划，不可控因素较多；园林不建议只突出面积。",
+        suggestion: "改为“项目周边 15 分钟可达多个公园，社区内部从不同功能空间和主题空间展开居住生态”。"
+      },
+      {
+        id: "wrong-road",
+        category: "事实口径",
+        severity: "must",
+        label: "道路名称纠错",
+        patterns: [/东晓南快速|广佛东环/],
+        reason: "过往批改明确纠正：应为“广南快速路”；“广州东环”不要写成“广佛东环”。",
+        suggestion: "统一改成“广南快速路”“广州东环”。"
+      },
+      {
+        id: "direct-traffic",
+        category: "事实口径",
+        severity: "must",
+        label: "轨道直达口径",
+        patterns: [/(22号线|地铁22|7号线|地铁7|东环).{0,12}(直达|到达|通达).{0,8}(珠江新城|琶洲|金融城|白云机场)|(珠江新城|琶洲|金融城|白云机场).{0,12}(直达|到达).{0,8}(22号线|7号线|东环)/],
+        reason: "过往规则明确：地铁不能写成直达珠江新城和琶洲，22 号线和 7 号线都到不了琶洲；琶洲便利建议结合广州东环等更谨慎口径。",
+        suggestion: "建议拆开写：2号线覆盖海珠、越秀方向；22号线连接白鹅潭方向；7号线接驳万博、长隆、大学城；琶洲/金融城通勤用“换乘/城际/自驾衔接更便利”等口径。"
+      },
+      {
+        id: "education-location",
+        category: "事实口径",
+        severity: "must",
+        label: "教育配套位置",
+        patterns: [/小区内.{0,10}(湖南师大|湖师大|九年制)|目送式.{0,10}(湖南师大|九年制|12年|十二年)|家门口.{0,8}(12年|十二年|九年制)/],
+        reason: "湖师大附属学校不在小区内，不能写成小区内一站式十二年教育或目送式教育。",
+        suggestion: "教育建议拆分：幼儿园突出公办配套；中学突出九年制和资源优势；再补充国际学校等多元选择。"
+      },
+      {
+        id: "education-empty",
+        category: "内容结构",
+        severity: "fix",
+        label: "教育表达太泛",
+        patterns: [/不用为教育焦虑|全龄书包稳稳|12年名校|十二年名校|一站式教育/],
+        reason: "这类表达容易空泛，过往批改要求展开具体教学资源和不同教育选择。",
+        suggestion: "改成“配建公办幼儿园解决低龄接送；周边九年制学校补足义务教育资源；国际学校提供多元教育选择”。"
+      },
+      {
+        id: "club-overclaim",
+        category: "事实口径",
+        severity: "must",
+        label: "会所功能口径",
+        patterns: [/双会所|24\s*h|24小时.{0,8}(健身|会所)|康养|养老|3000m(?!m)|3000㎡|3000平方米/],
+        reason: "会所不建议强调“双会所”和面积；健身房不是 24 小时开放；不强调康养、养老标签。",
+        suggestion: "改成“泛会所空间已经实景呈现，可覆盖泳池、健身、宴会、棋牌、乒乓球、KTV等日常生活场景”。"
+      },
+      {
+        id: "property-delivery",
+        category: "事实口径",
+        severity: "must",
+        label: "物业服务边界",
+        patterns: [/快递.{0,8}(送到家门口|送上门|直送到家)|送到家门口.{0,8}快递/],
+        reason: "物业代收快递和送到家门口是两回事，不能把服务边界写过头。",
+        suggestion: "改成“物业可提供快递代收等便民服务，日常生活更省心”。"
+      },
+      {
+        id: "brand-absolute",
+        category: "品牌",
+        severity: "fix",
+        label: "品牌表达稳健化",
+        patterns: [/53年|50年上市|资产超|8000|低负债高评级|无烂尾风险|不会烂尾|顶豪同款/],
+        reason: "过往规则建议新鸿基品牌历史不必写具体数字；金融数据和绝对承诺容易显得销售感强。",
+        suggestion: "改成“五十多年稳健港资房企”“长期主义开发经验”“现楼实景兑现更安心”。"
+      },
+      {
+        id: "medical",
+        category: "事实口径",
+        severity: "fix",
+        label: "医疗口径",
+        patterns: [/港人医疗券|三甲医疗环绕|医疗环绕|多家三甲/],
+        reason: "“港人医疗券”应写全为“港人长者医疗券”；“三甲医疗环绕”不够准确。",
+        suggestion: "改成“港人长者医疗券”“周边医疗资源可达”，如有具体医院和时间再写具体可达范围。"
+      },
+      {
+        id: "material-brand",
+        category: "交付",
+        severity: "fix",
+        label: "材料与家电表述",
+        patterns: [/大理石(?!纹)|日立|科勒|一线品牌|国际品牌|品牌厨电|智能马桶/],
+        reason: "客厅为大理石纹，不是石材；涉及家电品牌建议用“知名品牌”概括，减少品牌堆砌。",
+        suggestion: "改成“客厅大理石纹饰面”“厨电、卫浴等采用知名品牌配置，交付标准更省心”。"
+      },
+      {
+        id: "soundproof",
+        category: "交付",
+        severity: "fix",
+        label: "隔音表述顺序",
+        patterns: [/3mm.{0,8}隔音|隔音涂层|全屋.{0,8}隔音|楼板.{0,8}隔音拉满|最大程度隔绝|完全隔绝/],
+        reason: "过往批改要求隔音先强调楼板厚度，并确认是否全屋都有 3mm 隔音涂层；绝对化隔音承诺要减少。",
+        suggestion: "改成“楼板厚度和窗体配置提升日常静谧感；如需写隔音涂层，先确认具体适用范围”。"
+      },
+      {
+        id: "small-unit",
+        category: "产品表达",
+        severity: "good",
+        label: "小户型优势可保留",
+        patterns: [/68|小户型|送家私|拎包入住|两房|低总价/],
+        reason: "过往批改提示：68 平方米等小户型应体现稀缺性、部分精选单位送家私、拎包入住等优势。",
+        suggestion: "保留小户型方向，但要从“低门槛”改成“现楼、南向、港式精装、部分精选单位送家私”的组合价值。"
+      },
+      {
+        id: "ai-cliche",
+        category: "表达",
+        severity: "fix",
+        label: "降低豆包味和低俗双感词",
+        patterns: [/谁懂啊|爱惨|绝了|偷着乐|闭眼入|拉满|天花板|封神|宝子|冲鸭|赶紧冲|狠狠爱住|质感拉满|氛围感/],
+        reason: "历史批改中多次指出“过于 AI”“低俗双感词”，标题和开头容易同质化。",
+        suggestion: "改成具体情境开头，例如“在南站通勤、孩子教育和现楼入住三件事同时成立时，峻銮的价值才会被看见”。"
+      },
+      {
+        id: "direct-cta",
+        category: "转化",
+        severity: "fix",
+        label: "互动引导过直",
+        patterns: [/私信我|找我|联系我|赶紧来|马上约|速来|评论区见|想了解.{0,6}私信|欢迎.{0,6}找我/],
+        reason: "过往规则提示互动引导不要太直接，强销售口吻会降低内容信任感。",
+        suggestion: "改成“适合重点关注”“建议实地看会所、样板间和通勤动线”“预算和户型合适再深入比较”。"
+      },
+      {
+        id: "platform-diversion",
+        category: "平台红线",
+        severity: "must",
+        label: "疑似违规导流",
+        patterns: [/微信|vx|v信|V信|电话|手机号|二维码|口令|卫星|加V|加 v|联系方式|私加|主页.{0,4}联系/],
+        reason: "补充材料中的小红书红线明确：笔记、简介、私信中直接留微信/电话、谐音暗示、二维码/口令、引导站外交易，都属于违规导流高风险。",
+        suggestion: "正文不要出现微信、电话、二维码、口令等导流词。互动改为“评论区聊聊你的预算/通勤方向”“适合再进一步看户型和动线”，具体转化交给合规获客组件。"
+      },
+      {
+        id: "area-disclaimer",
+        category: "广审投流",
+        severity: "must",
+        label: "面积需补建筑面积口径",
+        patterns: [],
+        custom(text) {
+          const hit = text.match(/\d{2,3}\s*(㎡|m²|m2|平|方|nf|mƒ)/i);
+          if (!hit) return "";
+          return /(建筑面积|建面|套内面积|套内)/.test(text) ? "" : hit[0];
+        },
+        reason: "补充材料中的广审限制明确：笔记文字或封面写了面积数值，面积前要加“建筑面积”或“套内面积”。",
+        suggestion: "将“95㎡三房”“124方四房”等统一改成“建筑面积约95㎡三房”“建筑面积约124㎡四房”。"
+      },
+      {
+        id: "price-validity",
+        category: "广审投流",
+        severity: "must",
+        label: "价格需补有效期",
+        patterns: [],
+        custom(text) {
+          const hasPrice = /(总价|单价|均价|价格|预算|首付|月供|\d+(\.\d+)?\s*(万|w|W)(?!博|方|㎡|m²|m2))/.test(text);
+          if (!hasPrice) return "";
+          return /(价格有效期|有效期|真实售价|售价有效|以案场为准|以现场为准)/.test(text) ? "" : "出现价格/预算/总价信息";
+        },
+        reason: "补充材料中的广审限制明确：笔记文字或封面写了价格数值，需要补充真实售价和价格有效期口径，否则投流容易驳回。",
+        suggestion: "若要写价格，补充“该价格为真实售价，价格有效期至xx年xx月xx日，具体以案场公示为准”。不确定有效期时，建议先不写具体价格。"
+      },
+      {
+        id: "absolute-words",
+        category: "合规",
+        severity: "must",
+        label: "减少绝对化承诺",
+        patterns: [/唯一|必看|必买|稳赚|保值|升值|无风险|零风险|全广州最好|南站最好|顶配|顶级|天花板|第一|不限购|0距离|核心位置|核心地段|核心区|宝格丽|永久|永远|保证|闭眼/],
+        reason: "补充材料中的平台红线和广审限制都强调：唯一、顶级、第一、0距离、核心位置等夸大或绝对化用语有虚假宣传/广告法风险。",
+        suggestion: "改成“更适合”“相对稀缺”“更值得实地比较”“在现楼、交通、教育、港式交付几项上优势明显”。"
+      },
+      {
+        id: "school-district-words",
+        category: "广审投流",
+        severity: "must",
+        label: "避免学区房/学位房",
+        patterns: [/学区房|学位房|买房送学位|保证入学|稳入读|一定入读/],
+        reason: "补充材料明确：学区房、学位房属于投流高风险表述，应改成书包/周边学校/教育资源。",
+        suggestion: "改成“周边有公办教育资源”“对口/周边学校资源待官方口径确认”“公办幼儿园配套优势”。"
+      },
+      {
+        id: "investment-words",
+        category: "广审投流",
+        severity: "fix",
+        label: "投资收益表达需弱化",
+        patterns: [/投资|资产配置|抗周期|收益|回报|财富密码|买到赚到|稳赚|保值|升值|增值/],
+        reason: "补充材料提示：涉及投资的表达建议替换为发展空间、潜力、长期价值，避免金融收益承诺感。",
+        suggestion: "改成“长期发展潜力”“片区资源持续完善”“更适合长期持有和自住改善的价值判断”。"
+      },
+      {
+        id: "special-transaction-words",
+        category: "广审投流",
+        severity: "fix",
+        label: "房源/认筹等词需谨慎",
+        patterns: [/认筹|选筹|冻资|法拍|工抵|特价房源|房源持续热销|剩余房源/],
+        reason: "补充材料提示：房源、认筹、选筹、冻资等容易被识别为法拍房或工抵房相关语境，投流时有误判风险。",
+        suggestion: "改成“在售产品/可选单位/当前可售户型”，避免认筹、冻资、法拍、工抵等敏感词。"
+      },
+      {
+        id: "rendering-label",
+        category: "广审投流",
+        severity: "fix",
+        label: "效果图/模型需注明",
+        patterns: [/效果图|模型照片|沙盘图|建筑设计效果|示意图/],
+        reason: "补充材料中的广审限制提示：使用建筑设计效果图或模型照片时，需要在广告中注明。",
+        suggestion: "如果封面或正文配图是效果图/模型/沙盘，补充“效果图/模型图仅供参考，具体以实际交付为准”。"
+      },
+      {
+        id: "school-opening-time",
+        category: "事实口径",
+        severity: "fix",
+        label: "学校开学时间慎写",
+        patterns: [/2026年.{0,6}(开学|开园)|正式开学|正式开园|已开学|已经开学|已正式开园|秋季开学/],
+        reason: "补充材料提示：学校方面建议先突出公办和距离优势，实际开学时间相关先不输出；如引用官宣，也应写成报名/招生信息，不要写成已开学。",
+        suggestion: "改成“公办幼儿园配套优势”“报名/招生信息以官方发布为准”“周边九年制教育资源逐步完善”。"
+      },
+      {
+        id: "appliance-kit",
+        category: "交付",
+        severity: "must",
+        label: "家电赠送件套需核对",
+        patterns: [],
+        custom(text) {
+          const wrong95 = /(95|三房|3房|108).{0,18}(6件套|六件套|7件套|七件套)/.test(text);
+          const wrong124 = /(123|124|四房|4房).{0,18}(5件套|五件套|7件套|七件套)/.test(text);
+          const wrong162 = /(162|双套房|大平层).{0,18}(5件套|五件套|6件套|六件套)/.test(text);
+          const lineMap = /水电线路图|线路图|专属家电U盘|家电U盘/.test(text);
+          if (wrong95 || wrong124 || wrong162 || lineMap) return "家电/线路图口径疑似不准";
+          return "";
+        },
+        reason: "补充材料明确：三房赠送5件套；124方四房赠送6件套；162双套房赠送7件套；没有水电线路图，只有家电使用说明。",
+        suggestion: "按户型校正：三房5件套；124四房6件套；162双套房7件套。删除“水电线路图/专属家电U盘”表述。"
+      },
+      {
+        id: "title-too-long",
+        category: "标题",
+        severity: "fix",
+        label: "标题过长",
+        patterns: [],
+        custom(text) {
+          const title = firstTitle(text);
+          return title && title.length > 24 ? title.slice(0, 40) : "";
+        },
+        reason: "补充材料中的学员笔记方向建议：标题用网感话题/疑问/反差制造钩子，并注意控制在20字以内。",
+        suggestion: "标题压缩到约20字，保留一个钩子即可，例如“别再误解广州南站了”“现楼比期房香在哪”。"
+      },
+      {
+        id: "structure-long",
+        category: "结构",
+        severity: "fix",
+        label: "段落过长",
+        patterns: [],
+        custom(text) {
+          const longParas = text.split(/\n+/).filter(p => p.trim().length > 150);
+          return longParas.length ? longParas[0].slice(0, 90) : "";
+        },
+        reason: "历史批改中明确提示“适当换行”。长段落会让信息点密度高但阅读压力大。",
+        suggestion: "按“痛点开头 - 项目事实 - 对客群的意义 - 行动提示”拆成短段，每段 2 到 4 行。"
+      },
+      {
+        id: "missing-project-facts",
+        category: "内容完整度",
+        severity: "fix",
+        label: "项目事实不足",
+        patterns: [],
+        custom(text) {
+          const facts = ["新鸿基", "峻銮", "广州南", "现楼", "实景", "地铁", "城际", "高铁", "广南", "东环", "天环", "幼儿园", "湖南师大", "启胜", "康翠", "会所", "好房子", "68", "88", "95", "108", "121", "123", "124", "162", "3.15"];
+          const count = facts.filter(f => text.includes(f)).length;
+          return count < 4 ? "项目事实命中不足" : "";
+        },
+        reason: "过往批改指出：内容太空时，需要植入具体项目信息，不能只写情绪和泛泛感受。",
+        suggestion: "至少补入 3 类硬信息：现楼/精装品质、交通通勤、教育配套、户型面积段、会所功能、物业品牌。"
+      },
+      {
+        id: "content-logic",
+        category: "内容结构",
+        severity: "fix",
+        label: "缺少清晰笔记方向",
+        patterns: [],
+        custom(text) {
+          if (text.length < 120) return "";
+          const groups = [
+            /现楼|实景|精装|交付|好房子|层高|隔音|Low-E/i,
+            /通勤|地铁|城际|高铁|广南|东环|琶洲|越秀|天河|荔湾|香港|湾区/i,
+            /教育|幼儿园|公办|湖南师大|九年制|学校|书包/i,
+            /天环|商业|会所|泳池|KTV|宴会|万博|山姆/i,
+            /户型|两房|三房|四房|68|88|95|108|121|123|124|162/i
+          ];
+          const count = groups.filter(r => r.test(text)).length;
+          return count < 2 ? "正文维度不足" : "";
+        },
+        reason: "补充材料中的笔记方向建议：正文围绕一个核心主题，穿插品质/通勤/教育/商业/圈层中的2-3个维度，不要只写情绪。",
+        suggestion: "先确定一个主切口，再搭配2-3个支撑维度。例如“现楼安全感 + 通勤 + 教育”，或“港式精装 + 会所生活 + 户型尺度”。"
+      }
+    ];
+
+    const positives = [
+      { label: "现楼实景", test: t => /现楼|实景|即买即住|所见即所得/.test(t), text: "现楼实景方向适合保留，可继续强调可实地核验和交付确定性。" },
+      { label: "通勤场景", test: t => /通勤|广州南|高铁|城际|地铁|广南|东环/.test(t), text: "交通通勤是峻銮的核心抓手，建议继续按不同目的地拆开写。" },
+      { label: "教育场景", test: t => /幼儿园|湖南师大|九年制|公办|教育|学校/.test(t), text: "教育方向有价值，但要注意学校位置和资源口径。" },
+      { label: "港式品质", test: t => /港式|新鸿基|启胜|康翠|精工|精装/.test(t), text: "港式品质和物业品牌可作为差异化表达。" },
+      { label: "户型细节", test: t => /68|88|95|108|121|123|124|162|两房|三房|四房|南向|层高/.test(t), text: "户型细节可以保留，后续要和具体客群痛点绑定。" },
+      { label: "好房子标准", test: t => /好房子|层高|隔音|Low-E|架空层|社区服务|生活圈/.test(t), text: "“好房子”方向可保留，适合从看得见和看不见的交付细节展开。" }
+    ];
+
+    const ruleSummaries = [
+      ["平台红线", "正文避免微信、电话、二维码、口令、私信导流、绝对化承诺、标题党和封面党。"],
+      ["广审投流", "写面积需补建筑面积/套内面积；写价格需补真实售价和价格有效期；学区房、投资、认筹等词要谨慎。"],
+      ["事实先行", "天环、交通、教育、会所、医疗等口径必须准确，不能为了卖点把规划或距离写满。"],
+      ["户型交标", "三房5件套、124方四房6件套、162双套房7件套；没有水电线路图，只有家电使用说明。"],
+      ["客群筛选", "避免刚需和低预算泛流量，多写现楼、港式品质、交通教育兼顾的首置升级/改善客群。"],
+      ["少喊口号", "减少“闭眼入”“拉满”“偷着乐”等表达，把感受落到具体场景和项目事实。"],
+      ["结构清楚", "每篇用一个主切口，再搭配品质、通勤、教育、商业、户型中的2-3个维度。"],
+      ["标题差异", "正文信息可复用，但标题、封面、开头角度必须做差异化。"],
+      ["转化克制", "少用强私信引导，多用实地看房、动线验证、预算户型匹配等专业提示。"]
+    ];
+
+    const input = document.getElementById("noteInput");
+    const charCount = document.getElementById("charCount");
+    const paraCount = document.getElementById("paraCount");
+    const titleCount = document.getElementById("titleCount");
+    const scoreEl = document.getElementById("score");
+    const mustCount = document.getElementById("mustCount");
+    const fixCount = document.getElementById("fixCount");
+    const goodCount = document.getElementById("goodCount");
+    const issuesEl = document.getElementById("issues");
+    const summaryEl = document.getElementById("summary");
+    const copyArea = document.getElementById("copyArea");
+    const ruleGrid = document.getElementById("ruleGrid");
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[ch]));
+    }
+
+    function normalize(text) {
+      return text.replace(/\u3000/g, " ").trim();
+    }
+
+    function firstTitle(text) {
+      return text.split(/\n+/).map(s => s.trim()).find(Boolean) || "";
+    }
+
+    function countTitles(text) {
+      return text.split(/\n+/).filter(line => {
+        const s = line.trim();
+        return s.length > 0 && s.length <= 36 && !s.startsWith("#") && !/^[-•口囗金函]/.test(s);
+      }).length;
+    }
+
+    function updateMeta() {
+      const text = normalize(input.value);
+      charCount.textContent = text.length;
+      paraCount.textContent = text ? text.split(/\n+/).filter(Boolean).length : 0;
+      titleCount.textContent = text ? countTitles(text) : 0;
+    }
+
+    function findSnippet(text, rule) {
+      if (rule.custom) return rule.custom(text);
+      for (const pattern of rule.patterns) {
+        const match = text.match(pattern);
+        if (match) {
+          const idx = Math.max(0, match.index - 28);
+          return text.slice(idx, Math.min(text.length, match.index + match[0].length + 42)).replace(/\n/g, " ");
+        }
+      }
+      return "";
+    }
+
+    function analyze() {
+      const text = normalize(input.value);
+      updateMeta();
+      if (!text) {
+        renderEmpty();
+        return;
+      }
+      const issues = [];
+      for (const rule of rules) {
+        const snippet = findSnippet(text, rule);
+        if (snippet) issues.push({ ...rule, snippet });
+      }
+      for (const item of positives) {
+        if (item.test(text)) {
+          issues.push({
+            id: "positive-" + item.label,
+            category: "可保留",
+            severity: "good",
+            label: item.label,
+            reason: item.text,
+            suggestion: "保留这个方向，并继续用具体事实解释它对目标客群的意义。",
+            snippet: item.label
+          });
+        }
+      }
+      renderResults(text, issues);
+    }
+
+    function severityLabel(severity) {
+      if (severity === "must") return "必须修改";
+      if (severity === "good") return "可保留";
+      return "建议优化";
+    }
+
+    function renderResults(text, issues) {
+      const must = issues.filter(i => i.severity === "must");
+      const fix = issues.filter(i => i.severity === "fix");
+      const good = issues.filter(i => i.severity === "good");
+      const score = Math.max(38, 100 - must.length * 10 - fix.length * 5 + Math.min(good.length * 2, 8));
+
+      scoreEl.textContent = score;
+      mustCount.textContent = must.length;
+      fixCount.textContent = fix.length;
+      goodCount.textContent = good.length;
+
+      if (!issues.length) {
+        issuesEl.innerHTML = `<div class="empty">没有命中明显问题，但仍建议人工复核项目事实和最新甲方口径。</div>`;
+      } else {
+        issuesEl.innerHTML = `<div class="issue-list">${issues.map(renderIssue).join("")}</div>`;
+      }
+
+      const topMust = must.slice(0, 5).map(i => i.label);
+      const topFix = fix.slice(0, 5).map(i => i.label);
+      const topGood = good.slice(0, 5).map(i => i.label);
+      summaryEl.innerHTML = `
+        <div class="summary-box">
+          <h3>本次优先处理</h3>
+          <ul>
+            <li>综合判断：${score >= 85 ? "基础较好，主要做口径和表达优化。" : score >= 70 ? "可以发布前打磨，需先处理事实口径和标题表达。" : "不建议直接发布，需重构标题、事实口径和内容结构。"}</li>
+            <li>必须修改：${topMust.length ? topMust.join("、") : "未命中明显硬伤。"}</li>
+            <li>建议优化：${topFix.length ? topFix.join("、") : "未命中明显优化项。"}</li>
+            <li>可保留方向：${topGood.length ? topGood.join("、") : "建议补充现楼、交通、教育、港式品质等项目事实。"}</li>
+          </ul>
+        </div>
+      `;
+
+      copyArea.textContent = buildMarkdown(text, issues, score);
+    }
+
+    function renderIssue(issue, index) {
+      return `
+        <article class="issue ${issue.severity}">
+          <div class="issue-top">
+            <h3 class="issue-title">${index + 1}. ${escapeHtml(issue.label)}</h3>
+            <span class="pill ${issue.severity}">${severityLabel(issue.severity)}</span>
+          </div>
+          <span class="pill info">${escapeHtml(issue.category)}</span>
+          <div class="quote">命中位置：${escapeHtml(issue.snippet)}</div>
+          <p><strong>修改原因：</strong>${escapeHtml(issue.reason)}</p>
+          <div class="suggestion"><strong>具体建议：</strong>${escapeHtml(issue.suggestion)}</div>
+        </article>
+      `;
+    }
+
+    function buildMarkdown(text, issues, score) {
+      const title = firstTitle(text);
+      const must = issues.filter(i => i.severity === "must");
+      const fix = issues.filter(i => i.severity === "fix");
+      const good = issues.filter(i => i.severity === "good");
+      const lines = [];
+      lines.push(`# 峻銮销售笔记批改意见`);
+      lines.push("");
+      lines.push(`## 基础判断`);
+      lines.push(`- 疑似标题：${title || "未识别"}`);
+      lines.push(`- 综合分：${score}/100`);
+      lines.push(`- 必须修改：${must.length} 处`);
+      lines.push(`- 建议优化：${fix.length} 处`);
+      lines.push(`- 可保留点：${good.length} 处`);
+      lines.push("");
+      lines.push(`## 哪里需要修改和原因`);
+      if (!must.length && !fix.length) {
+        lines.push(`- 暂未命中明显问题，但仍建议人工核对最新项目口径。`);
+      } else {
+        [...must, ...fix].forEach((item, idx) => {
+          lines.push(`${idx + 1}. ${item.label}`);
+          lines.push(`   - 命中位置：${item.snippet}`);
+          lines.push(`   - 修改原因：${item.reason}`);
+          lines.push(`   - 具体建议：${item.suggestion}`);
+        });
+      }
+      lines.push("");
+      lines.push(`## 可以保留和强化的点`);
+      if (!good.length) {
+        lines.push(`- 建议补充现楼、交通、教育、港式品质、户型细节等峻銮核心事实。`);
+      } else {
+        good.forEach(item => lines.push(`- ${item.label}：${item.reason}`));
+      }
+      lines.push("");
+      lines.push(`## 发布前复核清单`);
+      lines.push(`- 天环是否写成了“楼下/家门口”：需要改成片区商业配套。`);
+      lines.push(`- 交通是否写了不准确的直达：珠江新城、琶洲、金融城、白云机场等要谨慎。`);
+      lines.push(`- 教育是否把湖师大写成小区内：不能这样写。`);
+      lines.push(`- 会所是否写了双会所、24小时、康养养老：需要改。`);
+      lines.push(`- 是否有“刚需、闭眼入、唯一、无风险、顶配”等高风险词：需要替换。`);
+      lines.push(`- 是否出现微信、电话、二维码、口令、私信导流：发布前必须删除。`);
+      lines.push(`- 写了面积数值时，是否补了“建筑面积/套内面积”。`);
+      lines.push(`- 写了价格/预算/总价时，是否补了真实售价和价格有效期。`);
+      lines.push(`- 是否出现学区房、学位房、投资收益、认筹、选筹、冻资等广审敏感词。`);
+      lines.push(`- 家电件套是否正确：三房5件套、124四房6件套、162双套房7件套；不要写水电线路图。`);
+      lines.push(`- 标题是否控制在20字左右，并且与上一批笔记有差异化。`);
+      return lines.join("\n");
+    }
+
+    function renderEmpty() {
+      scoreEl.textContent = "--";
+      mustCount.textContent = "0";
+      fixCount.textContent = "0";
+      goodCount.textContent = "0";
+      issuesEl.innerHTML = `<div class="empty">等待分析。</div>`;
+      summaryEl.innerHTML = `<div class="empty">等待分析。</div>`;
+      copyArea.textContent = "等待分析。";
+    }
+
+    function seedRules() {
+      ruleGrid.innerHTML = ruleSummaries.map(([title, text]) => `
+        <div class="rule-card">
+          <h3>${escapeHtml(title)}</h3>
+          <p>${escapeHtml(text)}</p>
+        </div>
+      `).join("");
+    }
+
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-content").forEach(c => c.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    document.getElementById("analyzeBtn").addEventListener("click", analyze);
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      input.value = "";
+      updateMeta();
+      renderEmpty();
+      input.focus();
+    });
+    document.getElementById("demoBtn").addEventListener("click", () => {
+      input.value = `低门槛住进广州南站顶配现楼，刚需闭眼入新鸿基峻銮\n\n谁懂啊，天环就在楼下，以后逛街购物太方便了。项目约86万方ICC综合体，双会所配置，24小时健身房，康养养老都适合。\n\n交通方面，22号线直达珠江新城和琶洲，东环城际20分钟到白云机场，广佛东环也很方便。\n\n教育方面，小区内有番禺实验幼儿园和湖南师大附属九年制学校，12年目送式教育不用焦虑，2026年秋季正式开学。\n\n95㎡三房总价300万起，124方四房送5件套，162大平层也送6件套，还提供专属家电U盘+水电线路图。港式精装配齐日立中央空调、科勒卫浴，大理石客厅，3mm隔音涂层完全隔绝噪音。投资保值，想了解私信我，加微信看价格表。`;
+      updateMeta();
+      analyze();
+    });
+    document.getElementById("copyBtn").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(copyArea.textContent);
+        document.getElementById("copyBtn").textContent = "已复制";
+        setTimeout(() => document.getElementById("copyBtn").textContent = "复制批改意见", 1200);
+      } catch {
+        window.getSelection().selectAllChildren(copyArea);
+      }
+    });
+    input.addEventListener("input", updateMeta);
+
+    seedRules();
+    updateMeta();
+  </script>
+</body>
+</html>
