@@ -43,7 +43,23 @@ index.html
 
 即可在浏览器里使用。文本分析在本机浏览器完成，不需要联网，也不会上传销售笔记内容。
 
-### 方式二：临时公网试用
+### 方式二：GitHub Pages 在线使用
+
+已部署到 GitHub Pages：
+
+```text
+https://randydonne.github.io/junluan-note-agent/
+```
+
+对应 GitHub 仓库：
+
+```text
+https://github.com/randydonne/junluan-note-agent
+```
+
+这是当前 v2 的正式静态托管地址，可直接发给同事打开使用。页面为纯前端规则引擎，输入文本只在浏览器本地分析。
+
+### 方式三：临时公网试用
 
 v2 当前建议优先使用本地离线包。上一版临时公网地址是 v1 测试地址，已停止维护，不建议继续发给销售同事：
 
@@ -64,7 +80,7 @@ tmux kill-session -t shkp_junluan_server
 tmux kill-session -t shkp_junluan_tunnel
 ```
 
-### 方式三：本机局域网/开发预览
+### 方式四：本机局域网/开发预览
 
 本地预览：
 
@@ -91,8 +107,15 @@ http://127.0.0.1:4173/
 
 部署时只需要上传整个文件夹，入口文件为 `index.html`。
 
+当前已采用 GitHub Pages 部署，源码仓库为：
+
+```text
+https://github.com/randydonne/junluan-note-agent
+```
+
 ## 当前版本边界
 
 - 不调用外部大模型 API，销售同事提交的文本只在浏览器本地分析。
-- `loca.lt` 是临时公网隧道地址，依赖本机和 `tmux` 会话持续运行；如需长期稳定给甲方使用，建议迁移到 Cloudflare Pages、Vercel、Netlify 或公司自有静态站。
+- GitHub Pages 已提供一个正式静态托管地址；如后续甲方反馈大陆访问不稳定，可再迁移到 Cloudflare Pages、Vercel、Netlify、国内 OSS/CDN 或公司自有静态站。
+- `loca.lt` 是临时公网隧道地址，依赖本机和 `tmux` 会话持续运行，不建议继续作为正式分发方式。
 - 当前规则来自 2026-06-02 PDF OCR、补充 DOCX 和历史批改截图样例，后续如果甲方口径更新，需要同步更新 `knowledge-base.md` 和 `index.html` 中的规则。
